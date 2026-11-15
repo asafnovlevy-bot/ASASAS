@@ -1,0 +1,81 @@
+name: Build SeedMaster
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout SeedMaster configuration
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: false
+
+      - name: Set up Emscripten
+        uses: mymindstorm/setup-emsdk@v14
+        with:
+          version: 6.0.9
+          actions-cache-folder: emsdk-cache
+
+      - name: Get the open-source world-generation engine
+        run: git clone --depth 1 --recurse-submodules https://github.com/fwsoapy/seedforge.git app
+
+      - name: Apply SeedMaster Hebrew interface
+        run: |
+          cp custom/hebrew.js app/src/ui/hebrew.js
+          cp custom/hebrew.css app/src/ui/hebrew.css
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const file = 'app/src/index.html';
+          let html = fs.readFileSync(file, 'utf8');
+          html = html.replace('<html lang="en">', '<html lang="he" dir="rtl">');
+          html = html.replace('</head>', '  <link rel="stylesheet" href="./ui/hebrew.css" />\\n  <script type="module" src="./ui/hebrew.js"></script>\\n</head>');
+          fs.writeFileSync(file, html);
+          NODE
+
+      - name: Install dependencies
+        working-directory: app
+        run: npm ci
+
+      - name: Compile real Cubiomes WebAssembly engine
+        working-directory: app
+        run: npm run build:wasm
+
+      - name: Run engine interface tests
+        working-directory: app
+        run: npm test
+
+      - name: Build the website
+        working-directory: app
+        run: npm run build
+        env:
+          BASE_PATH: /ASASAS/
+
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload website
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: app/dist
+
+      - name: Publish SeedMaster
+        id: deployment
+        uses: actions/deploy-pages@v4
+
