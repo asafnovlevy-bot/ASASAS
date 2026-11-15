@@ -1,0 +1,15 @@
+html[dir="rtl"] { direction: rtl; }
+body { direction: rtl; text-align: right; }
+.topbar, .topbar-actions, .brand, .row, .section-head, .actions, .result-head { direction: rtl; }
+.topbar-actions .ghost-link { margin-left: 0; margin-right: auto; }
+.field, .section, .panel { text-align: right; }
+input, select, button { font-family: inherit; }
+.chip-grid, .preset-grid, .selected-list { direction: rtl; }
+.hits li { direction: rtl; }
+.hits .coords { text-align: left; }
+.site-footer ul { padding-left: 0; padding-right: 20px; }
+.map-expand { right: auto; left: 7px; }
+.rule-row .sel-remove { margin-left: 0; margin-right: auto; }
+@media (max-width: 620px) {
+  .topbar-actions .ghost-link { margin-left: 0; margin-right: auto; }
+}
