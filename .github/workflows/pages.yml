@@ -45,7 +45,8 @@ jobs:
           const file = 'app/src/index.html';
           let html = fs.readFileSync(file, 'utf8');
           html = html.replace('<html lang="en">', '<html lang="he" dir="rtl">');
-          html = html.replace('</head>', '  <link rel="stylesheet" href="./ui/hebrew.css" />\\n  <script type="module" src="./ui/hebrew.js"></script>\\n</head>');
+          const nl = String.fromCharCode(10);
+          html = html.replace('</head>', '  <link rel="stylesheet" href="./ui/hebrew.css" />' + nl + '  <script type="module" src="./ui/hebrew.js"></script>' + nl + '</head>');
           fs.writeFileSync(file, html);
           NODE
 
@@ -78,4 +79,3 @@ jobs:
       - name: Publish SeedMaster
         id: deployment
         uses: actions/deploy-pages@v4
-
