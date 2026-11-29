@@ -1,7 +1,9 @@
-name: Build SeedMaster
+name: Build SeedMaster and Cosmic Galaxy
 
 on:
   push:
+    branches: [main]
+  pull_request:
     branches: [main]
   workflow_dispatch:
 
@@ -15,7 +17,26 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  validate-cosmic:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Check cosmic galaxy JavaScript syntax
+        run: node --check galaxy-family-tree/app.js
+      - name: Check cosmic galaxy entry files
+        run: |
+          test -s galaxy-family-tree/index.html
+          test -s galaxy-family-tree/app.js
+          test -s galaxy-family-tree/README.md
+
   build:
+    needs: validate-cosmic
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout SeedMaster configuration
@@ -66,6 +87,11 @@ jobs:
         run: npm run build
         env:
           BASE_PATH: /ASASAS/
+
+      - name: Add cosmic family tree site
+        run: |
+          mkdir -p app/dist/galaxy-family-tree
+          cp -r galaxy-family-tree/* app/dist/galaxy-family-tree/
 
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
