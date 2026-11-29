@@ -86,25 +86,25 @@
 
 <div id="dnaPanel">
   <button id="collapseDna" title="כווץ">—</button>
-  <h2>🧬 מנוע ההתאמה הגנטית</h2>
+  <h2>🪐 יצירת זהות בגלקסיה</h2>
   <div id="dnaBody">
-    <p class="desc">העלה תמונה שלך (או של כל אדם). המערכת מנתחת את פיקסלי התמונה ומייצרת חתימת DNA ייחודית (SHA-256). אותה תמונה בדיוק = אותן תוצאות בדיוק, אצל כל אחד.</p>
+    <p class="desc">אפשר לבחור תמונה כדי ליצור ממנה מזהה קובץ מקומי, או ליצור זהות אקראית. התמונה אינה נשלחת לשרת. חשוב: זה לא ניתוח DNA, לא זיהוי פנים ולא איתור קרובי משפחה. 24 הדמויות שייווצרו הן בדיוניות בלבד.</p>
     <div class="row">
-      <button class="cosmic gold" id="uploadBtn">📷 בחר תמונה מהמכשיר</button>
-      <button class="cosmic ghost" id="luckyBtn">🎲 זהות אקראית</button>
+      <button class="cosmic gold" id="uploadBtn">📷 צור זהות מתמונה</button>
+      <button class="cosmic ghost" id="luckyBtn">🎲 צור זהות אקראית</button>
     </div>
     <input type="file" id="fileInput" accept="image/*" style="display:none">
     <div id="sig"></div>
     <div id="matchState"></div>
     <div id="bloodlineStrip"></div>
     <div class="row" style="margin-top:10px">
-      <button class="cosmic" id="showLineBtn" style="display:none">✨ הצג את השושלת שלי בגלקסיה</button>
+      <button class="cosmic" id="showLineBtn" style="display:none">✨ הצג 24 דמויות סיפור בגלקסיה</button>
     </div>
   </div>
 </div>
 
 <div id="bottombar">
-  <div id="hint">גלקסיה אחת • 100,000,000,000 בני אדם • כל נקודת אור היא מישהו</div>
+  <div id="hint">גלקסיה מדומה • 100,000,000,000 נקודות דמות</div>
 </div>
 
 <div id="zoomCtl">
@@ -124,7 +124,7 @@
         <div id="cardBadges"></div>
       </div>
     </div>
-    <div class="sec"><h4>סיפור חיים וקשר אליך</h4><p id="cardStory"></p></div>
+    <div class="sec"><h4>פרטים על הדמות (מדומה)</h4><p id="cardStory"></p></div>
     <div class="sec" id="cardWikiSec" style="display:none"><a id="cardWiki" class="wiki" target="_blank" rel="noopener">קרא עוד בוויקיפדיה ↗</a></div>
   </div>
 </div>
@@ -135,9 +135,9 @@
   <div class="inner">
     <h1>✦ אילן היוחסין הקוסמי</h1>
     <div class="big">100,000,000,000</div>
-    <p>כל בני האדם שחיו והם חיים אי פעם — בגלקסיה אחת.</p>
-    <p>התחל מעצמך, התרחק דרך המשפחה, העיר, העולם — עד 100 מיליארד. התקרב ולחץ על כל נקודת אור: דמויות היסטוריות אמיתיות עם תמונות אמיתיות, קרובי משפחה, ואנשים רגילים עם סיפורים.</p>
-    <p style="font-size:12.5px;opacity:.6">העלה תמונה והמערכת תחשב לך את קרובי המשפחה — אותה תמונה תיתן תמיד את אותן תוצאות בדיוק.</p>
+    <p>סימולציה קוסמית עם עד 100 מיליארד נקודות דמות.</p>
+    <p>התקרב והתרחק, גרור את הגלקסיה, ולחץ על נקודות כדי לפגוש דמויות בדיוניות שנוצרו אוטומטית. דמויות היסטוריות מסומנות בנפרד, במיקומים קישוטיים שאינם מציינים קשר משפחתי.</p>
+    <p style="font-size:12.5px;opacity:.6">בחירת תמונה יוצרת מזהה מקומי בלבד. אין ניתוח DNA, זיהוי פנים או איתור קרובי משפחה.</p>
     <br>
     <button class="cosmic gold" id="startBtn">התחל את המסע ✦</button>
   </div>
