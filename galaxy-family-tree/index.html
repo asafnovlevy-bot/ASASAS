@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>אילן היוחסין הקוסמי ✦ 100 מיליארד בני אדם</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  html,body { width:100%; height:100%; overflow:hidden; background:#030308; }
+  body { font-family:'Segoe UI','Arial Hebrew','Noto Sans Hebrew',sans-serif; color:#dfe6ff; }
+  #galaxy { position:fixed; inset:0; display:block; cursor:grab; touch-action:none; }
+  #galaxy.dragging { cursor:grabbing; }
+  #topbar { position:fixed; top:0; right:0; left:0; display:flex; align-items:flex-start; justify-content:space-between; padding:14px 18px; gap:12px; z-index:10; pointer-events:none; }
+  #brand { text-shadow:0 0 18px rgba(120,140,255,.8); }
+  #brand h1 { font-size:17px; font-weight:700; letter-spacing:.5px; }
+  #brand .sub { font-size:12px; opacity:.65; margin-top:2px; }
+  #counter { text-align:center; flex:1; }
+  #era { font-size:clamp(15px,2.6vw,22px); font-weight:700; text-shadow:0 0 22px rgba(140,160,255,.9); }
+  #genline { font-size:12px; opacity:.7; margin-top:3px; min-height:15px; }
+  #viewcount { font-size:12px; opacity:.75; margin-top:2px; }
+  #dnaPanel { position:fixed; top:64px; right:14px; width:288px; max-width:calc(100vw - 28px); background:rgba(8,10,26,.82); border:1px solid rgba(130,150,255,.25); border-radius:16px; padding:14px; backdrop-filter:blur(10px); z-index:11; box-shadow:0 8px 40px rgba(0,0,10,.6); }
+  #dnaPanel h2 { font-size:14px; margin-bottom:8px; color:#ffd98a; }
+  #dnaPanel p.desc { font-size:11.5px; opacity:.72; line-height:1.5; margin-bottom:10px; }
+  #dnaPanel .row { display:flex; gap:8px; flex-wrap:wrap; }
+  button.cosmic { background:linear-gradient(135deg,#2b3a8f,#5a3a9f); color:#fff; border:1px solid rgba(160,170,255,.4); border-radius:10px; padding:8px 12px; font-size:12.5px; cursor:pointer; font-family:inherit; font-weight:600; transition:transform .12s, box-shadow .12s; }
+  button.cosmic:hover { transform:translateY(-1px); box-shadow:0 4px 18px rgba(110,120,255,.45); }
+  button.cosmic.gold { background:linear-gradient(135deg,#8a6a1f,#b98a2a); border-color:rgba(255,215,130,.5); }
+  button.cosmic.ghost { background:rgba(255,255,255,.06); }
+  #sig { font-family:monospace; font-size:11px; color:#8affc1; direction:ltr; text-align:left; margin:6px 0; word-break:break-all; display:none; }
+  #matchState { font-size:11.5px; opacity:.8; margin-top:6px; min-height:14px; }
+  #bloodlineStrip { display:none; margin-top:10px; overflow-x:auto; padding-bottom:4px; }
+  #bloodlineStrip .anc { display:inline-block; vertical-align:top; width:96px; margin-inline-end:8px; text-align:center; background:rgba(255,255,255,.05); border:1px solid rgba(255,210,120,.25); border-radius:10px; padding:6px 4px; cursor:pointer; }
+  #bloodlineStrip .anc img { width:56px; height:56px; border-radius:50%; object-fit:cover; border:2px solid #ffd98a; background:#222; }
+  #bloodlineStrip .anc .g { font-size:10px; color:#ffd98a; margin-top:3px; }
+  #bloodlineStrip .anc .n { font-size:10.5px; margin-top:2px; line-height:1.25; }
+  #collapseDna { float:left; background:none; border:none; color:#9fb0ff; cursor:pointer; font-size:14px; }
+  #bottombar { position:fixed; bottom:0; right:0; left:0; display:flex; align-items:flex-end; justify-content:center; padding:14px; gap:10px; z-index:10; pointer-events:none; }
+  #hint { background:rgba(8,10,26,.75); border:1px solid rgba(130,150,255,.22); border-radius:999px; padding:8px 18px; font-size:12.5px; backdrop-filter:blur(8px); }
+  #zoomCtl { position:fixed; bottom:16px; left:16px; display:flex; flex-direction:column; gap:8px; z-index:11; }
+  #zoomCtl button { width:42px; height:42px; border-radius:50%; font-size:19px; border:1px solid rgba(160,170,255,.4); background:rgba(14,16,40,.85); color:#dfe6ff; cursor:pointer; backdrop-filter:blur(6px); }
+  #zoomCtl button:hover { background:rgba(60,70,150,.9); }
+  #modal { position:fixed; inset:0; background:rgba(2,3,10,.66); backdrop-filter:blur(4px); display:none; align-items:center; justify-content:center; z-index:50; padding:16px; }
+  #modal.open { display:flex; }
+  #card { width:min(420px,94vw); max-height:86vh; overflow-y:auto; background:linear-gradient(160deg,#0c1028,#131034); border:1px solid rgba(150,160,255,.35); border-radius:20px; padding:22px; box-shadow:0 20px 80px rgba(0,0,20,.9); animation:pop .18s ease-out; }
+  @keyframes pop { from { transform:scale(.92); opacity:0; } to { transform:scale(1); opacity:1; } }
+  #card .head { display:flex; gap:14px; align-items:center; }
+  #card .head img { width:84px; height:84px; border-radius:50%; object-fit:cover; border:3px solid rgba(255,215,140,.75); box-shadow:0 0 24px rgba(255,205,120,.35); background:#1a1f3d; }
+  #card h3 { font-size:19px; margin-bottom:3px; }
+  #card .years { font-size:12.5px; opacity:.75; }
+  .badge { display:inline-block; font-size:10.5px; border-radius:999px; padding:2.5px 9px; margin:5px 0 0 6px; border:1px solid; }
+  .badge.world { color:#ffd98a; border-color:rgba(255,215,140,.6); background:rgba(255,200,110,.08); }
+  .badge.known { color:#9fd4ff; border-color:rgba(140,200,255,.5); background:rgba(120,190,255,.08); }
+  .badge.kin  { color:#8affc1; border-color:rgba(120,255,180,.5); background:rgba(110,255,180,.08); }
+  .badge.civ  { color:#c9c9e8; border-color:rgba(190,190,230,.35); background:rgba(190,190,230,.06); }
+  #card .sec { margin-top:13px; }
+  #card .sec h4 { font-size:12px; color:#ffd98a; margin-bottom:4px; }
+  #card .sec p { font-size:13px; line-height:1.65; opacity:.9; }
+  #card .wiki { display:inline-block; margin-top:12px; font-size:12px; color:#9fd4ff; text-decoration:none; border-bottom:1px dotted #9fd4ff; }
+  #cardClose { float:left; background:none; border:none; color:#9fb0ff; font-size:20px; cursor:pointer; line-height:1; }
+  #intro { position:fixed; inset:0; z-index:60; background:radial-gradient(ellipse at center,#0a0d24 0%,#030308 75%); display:flex; align-items:center; justify-content:center; text-align:center; padding:20px; transition:opacity .6s; }
+  #intro.hide { opacity:0; pointer-events:none; }
+  #intro .inner { max-width:520px; }
+  #intro h1 { font-size:clamp(24px,5vw,38px); text-shadow:0 0 30px rgba(140,160,255,.9); margin-bottom:12px; }
+  #intro p { font-size:14.5px; line-height:1.8; opacity:.85; margin-bottom:8px; }
+  #intro .big { font-size:clamp(30px,7vw,52px); color:#ffd98a; text-shadow:0 0 40px rgba(255,200,110,.6); margin:10px 0 18px; letter-spacing:1px; }
+  #startBtn { font-size:16px; padding:13px 34px; border-radius:999px; }
+  #toast { position:fixed; bottom:74px; right:50%; transform:translateX(50%); background:rgba(20,24,60,.92); border:1px solid rgba(150,160,255,.4); padding:8px 18px; border-radius:999px; font-size:12.5px; z-index:40; opacity:0; transition:opacity .3s; pointer-events:none; }
+  #toast.show { opacity:1; }
+</style>
+</head>
+<body>
+<canvas id="galaxy"></canvas>
+
+<div id="topbar">
+  <div id="brand">
+    <h1>✦ אילן היוחסין הקוסמי</h1>
+    <div class="sub">גלול או צבוט כדי להתרחק • לחץ על נקודת אור כדי לפגוש אדם</div>
+  </div>
+  <div id="counter">
+    <div id="era">אתה</div>
+    <div id="genline"></div>
+    <div id="viewcount"></div>
+  </div>
+  <div style="width:180px" aria-hidden="true"></div>
+</div>
+
+<div id="dnaPanel">
+  <button id="collapseDna" title="כווץ">—</button>
+  <h2>🧬 מנוע ההתאמה הגנטית</h2>
+  <div id="dnaBody">
+    <p class="desc">העלה תמונה שלך (או של כל אדם). המערכת מנתחת את פיקסלי התמונה ומייצרת חתימת DNA ייחודית (SHA-256). אותה תמונה בדיוק = אותן תוצאות בדיוק, אצל כל אחד.</p>
+    <div class="row">
+      <button class="cosmic gold" id="uploadBtn">📷 בחר תמונה מהמכשיר</button>
+      <button class="cosmic ghost" id="luckyBtn">🎲 זהות אקראית</button>
+    </div>
+    <input type="file" id="fileInput" accept="image/*" style="display:none">
+    <div id="sig"></div>
+    <div id="matchState"></div>
+    <div id="bloodlineStrip"></div>
+    <div class="row" style="margin-top:10px">
+      <button class="cosmic" id="showLineBtn" style="display:none">✨ הצג את השושלת שלי בגלקסיה</button>
+    </div>
+  </div>
+</div>
+
+<div id="bottombar">
+  <div id="hint">גלקסיה אחת • 100,000,000,000 בני אדם • כל נקודת אור היא מישהו</div>
+</div>
+
+<div id="zoomCtl">
+  <button id="zin" title="התקרב">+</button>
+  <button id="zout" title="התרחק">−</button>
+  <button id="flyMe" title="עוף אליי">✦</button>
+</div>
+
+<div id="modal">
+  <div id="card">
+    <button id="cardClose">✕</button>
+    <div class="head">
+      <img id="cardImg" alt="">
+      <div>
+        <h3 id="cardName"></h3>
+        <div class="years" id="cardYears"></div>
+        <div id="cardBadges"></div>
+      </div>
+    </div>
+    <div class="sec"><h4>סיפור חיים וקשר אליך</h4><p id="cardStory"></p></div>
+    <div class="sec" id="cardWikiSec" style="display:none"><a id="cardWiki" class="wiki" target="_blank" rel="noopener">קרא עוד בוויקיפדיה ↗</a></div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<div id="intro">
+  <div class="inner">
+    <h1>✦ אילן היוחסין הקוסמי</h1>
+    <div class="big">100,000,000,000</div>
+    <p>כל בני האדם שחיו והם חיים אי פעם — בגלקסיה אחת.</p>
+    <p>התחל מעצמך, התרחק דרך המשפחה, העיר, העולם — עד 100 מיליארד. התקרב ולחץ על כל נקודת אור: דמויות היסטוריות אמיתיות עם תמונות אמיתיות, קרובי משפחה, ואנשים רגילים עם סיפורים.</p>
+    <p style="font-size:12.5px;opacity:.6">העלה תמונה והמערכת תחשב לך את קרובי המשפחה — אותה תמונה תיתן תמיד את אותן תוצאות בדיוק.</p>
+    <br>
+    <button class="cosmic gold" id="startBtn">התחל את המסע ✦</button>
+  </div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
