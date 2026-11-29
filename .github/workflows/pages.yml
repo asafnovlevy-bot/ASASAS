@@ -67,6 +67,11 @@ jobs:
         env:
           BASE_PATH: /ASASAS/
 
+      - name: Add cosmic family tree site
+        run: |
+          mkdir -p app/dist/galaxy-family-tree
+          cp -r galaxy-family-tree/* app/dist/galaxy-family-tree/
+
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
         with:
