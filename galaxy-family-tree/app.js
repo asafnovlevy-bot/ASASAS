@@ -223,8 +223,8 @@ const famousPos = FAMOUS.map((f, i) => {
 const wikiCache = new Map();
 function famousPhoto(f, imgEl){
   const url = "https://he.wikipedia.org/api/rest_v1/page/summary/" + encodeURIComponent(f.t) + "?redirect=true";
-  if (wikiCache.has(f.t)){ imgEl.src = wikiCache.get(f.t); return; }
   imgEl.dataset.wikiTitle = f.t;
+  if (wikiCache.has(f.t)){ imgEl.src = wikiCache.get(f.t); return; }
   fetch(url).then(r => r.ok ? r.json() : Promise.reject())
     .then(j => {
       const src = j.thumbnail && j.thumbnail.source ? j.thumbnail.source : (j.originalimage ? j.originalimage.source : null);
@@ -787,6 +787,7 @@ function badgeEl(text, cls){
   return s;
 }
 function showPersonCard(p, subtitle){
+  cardImg.dataset.wikiTitle = "";
   cardImg.onerror = () => { cardImg.onerror = null; cardImg.src = avatarFor(p); };
   cardImg.src = avatarFor(p);
   cardName.textContent = p.name;
