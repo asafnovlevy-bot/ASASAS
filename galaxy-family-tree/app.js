@@ -256,7 +256,7 @@ const ERA_EVENTS = [
   "העביר את המסורת של המשפחה דרך שיר ערש שעוד שרים היום",
   "ניצל בנס מסערה בים, והבטיח לקרוא לבנו על שם הנמל שהציל אותו"
 ];
-const RELATIONS = ["בן דוד של סבתא של סבא שלך","אחות של סבא רבא של סבא שלך","בן של בן דוד של סבתא רבתא שלך","דוד של סבתא שלך מצד אמא","בת דודה של סבא רבא שלך","סבתא רבתא של בן הדוד של סבתא שלך","בן של אחות של סבא רבא של סבא שלך","נכדת דוד של סבא של סבתא שלך"];
+
 
 function fmtNum(n){
   function trim1(v){ return (Math.round(v * 10) / 10).toLocaleString("he-IL"); }
@@ -291,8 +291,7 @@ function personFromId(id, mixSeed){
   const story =
     (female ? "נולדה" : "נולד") + " בשנת " + (birth < 0 ? Math.abs(birth) + " לפנה\"ס" : birth) +
     " ב" + place + ", " + (female ? "עבדה כ" : "עבד כ") + prof + ". " + ev + ". " +
-    (kin ? "הדם שלך עבר דרך המשפחה הזאת: " + kin + "." :
-      "זו דמות בדיונית שנוצרה אוטומטית לצורך המחשה. הפרטים אינם תיעוד של אדם אמיתי."));
+    "זו דמות בדיונית שנוצרה אוטומטית לצורך המחשה. הפרטים אינם תיעוד של אדם אמיתי.";
   return {
     name: first + " " + last, female, years, place, prof, fame, badge, kin, story,
     seedStr: id + "|" + (mixSeed || "")
@@ -343,7 +342,6 @@ function positionForSeed(seed){
 let myPos = positionForSeed(mySeed);
 
 const BLOOD = [];
-const FAMOUS_ANCESTOR_GEN = -1; // Historical figures are never presented as relatives.
 function setIdentitySeed(seed){
   mySeed = seed;
   me = personFromId("me", mySeed);
@@ -395,7 +393,7 @@ async function handlePhoto(file){
     const seed = await photoSeed(file);
     setIdentitySeed(seed);
     sigEl.style.display = "block";
-    sigEl.textContent = "מזהה קובץ (SHA-256): " + seed.slice(0, 24) + "…";
+    sigEl.textContent = "מזהה קובץ: " + seed.slice(0, 24) + "…";
     state.textContent = "נוצרו 24 דמויות סיפור בדיוניות. התמונה לא נשלחה לשרת; לא בוצע זיהוי DNA או איתור קרובי משפחה.";
     document.getElementById("showLineBtn").style.display = "inline-block";
     toast("הזהות הקוסמית נוצרה. הדמויות הן להמחשה בלבד.");
@@ -408,31 +406,20 @@ function buildBloodline(){
   const strip = document.getElementById("bloodlineStrip");
   strip.innerHTML = "";
   BLOOD.forEach(b => {
-    const isFamousAncestor = b.gen === FAMOUS_ANCESTOR_GEN;
     const div = document.createElement("div");
     div.className = "anc";
     const img = document.createElement("img");
     img.alt = b.person.name;
-    if (isFamousAncestor){
-      const f = FAMOUS[((hash01(mySeed, "fampick") * FAMOUS.length) | 0)];
-      b.famous = f;
-      img.src = avatarFor({ seedStr: "fam|" + f.n, name: f.n });
-      famousPhoto(f, img);
-    } else {
-      img.src = avatarFor(b.person);
-    }
+    img.src = avatarFor(b.person);
     div.appendChild(img);
     const gEl = document.createElement("div");
     gEl.className = "g";
     gEl.textContent = "דמות " + b.gen;
     const nEl = document.createElement("div");
     nEl.className = "n";
-    nEl.textContent = isFamousAncestor ? b.famous.n : b.person.name;
+    nEl.textContent = b.person.name;
     div.appendChild(gEl); div.appendChild(nEl);
-    div.addEventListener("click", () => {
-      if (isFamousAncestor) showFamousCard(b.famous, "דור " + b.gen + " אחורה ★ דמות היסטורית בשושלת שלך");
-      else showPersonCard(b.person, "דמות סיפור בדיונית מס' " + b.gen);
-    });
+    div.addEventListener("click", () => showPersonCard(b.person, "דמות סיפור בדיונית מס' " + b.gen));
     strip.appendChild(div);
   });
   strip.style.display = "block";
@@ -624,10 +611,10 @@ function render(now){
       const b = BLOOD[i];
       const x = toScreenX(b.x), y = toScreenY(b.y);
       if (x < -20 || x > W + 20 || y < -20 || y > H + 20) continue;
-      drawGlow(x, y, b.gen === FAMOUS_ANCESTOR_GEN ? 26 : 18, sprites.gold, 0.95);
+      drawGlow(x, y, 18, sprites.gold, 0.95);
       ctx.globalAlpha = 1;
       ctx.fillStyle = "rgba(255,248,225,1)";
-      ctx.beginPath(); ctx.arc(x, y, b.gen === FAMOUS_ANCESTOR_GEN ? 2.6 : 2, 0, 7); ctx.fill();
+      ctx.beginPath(); ctx.arc(x, y, 2, 0, 7); ctx.fill();
     }
   }
   ctx.globalAlpha = 1;
@@ -769,8 +756,7 @@ function handleClick(x, y){
       const b = BLOOD[i];
       const bx = toScreenX(b.x), by = toScreenY(b.y);
       if (Math.hypot(bx - x, by - y) < 18){
-        if (b.famous) showFamousCard(b.famous, "דור " + b.gen + " אחורה ★ דמות היסטורית בשושלת שלך");
-        else showPersonCard(b.person, "דמות סיפור בדיונית מס' " + b.gen);
+        showPersonCard(b.person, "דמות סיפור בדיונית מס' " + b.gen);
         return;
       }
     }
@@ -779,7 +765,7 @@ function handleClick(x, y){
     const id = pickPerson(x, y);
     if (id){
       const p = personFromId("p" + id, mySeed);
-      showPersonCard(p, p.kin ? "קרוב משפחה • " + p.kin : null);
+      showPersonCard(p, "דמות בדיונית שנוצרה אוטומטית");
     }
   }
 }
@@ -830,7 +816,7 @@ function showFamousCard(f, subtitle){
 document.getElementById("cardClose").addEventListener("click", () => modal.classList.remove("open"));
 modal.addEventListener("click", e => { if (e.target === modal) modal.classList.remove("open"); });
 
-/* ============================ DNA UI ============================ */
+/* ============================ זהות מקומית UI ============================ */
 document.getElementById("uploadBtn").addEventListener("click", () => document.getElementById("fileInput").click());
 document.getElementById("fileInput").addEventListener("change", e => {
   if (e.target.files && e.target.files[0]) handlePhoto(e.target.files[0]);
