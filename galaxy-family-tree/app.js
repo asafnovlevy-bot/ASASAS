@@ -43,12 +43,18 @@ function getChildren(path, parent, depth){
   if (hit) return hit;
   const kids = [];
   const rnd = mulberry32(strHash(key)[0]);
-  let wsum = 0;
-  const w = [];
+  const weights = [];
+  let weightSum = 0;
   for (let i = 0; i < 4; i++){
-    const wi = 0.18 + 0.64 * rnd();
-    w.push(wi); wsum += wi;
+    const weight = 0.18 + 0.64 * rnd();
+    weights.push(weight);
+    weightSum += weight;
   }
+  const exact = weights.map(weight => parent.pop * weight / weightSum);
+  const populations = exact.map(Math.floor);
+  const remainder = parent.pop - populations.reduce((sum, value) => sum + value, 0);
+  const order = [0, 1, 2, 3].sort((a, b) => (exact[b] - populations[b]) - (exact[a] - populations[a]));
+  for (let i = 0; i < remainder; i++) populations[order[i]]++;
   const off = parent.r / 2;
   for (let i = 0; i < 4; i++){
     const ap1 = rnd();
@@ -56,7 +62,7 @@ function getChildren(path, parent, depth){
       x: parent.x + ((i & 1) ? off : -off),
       y: parent.y + ((i & 2) ? off : -off),
       r: off,
-      pop: Math.max(1, Math.round(parent.pop * w[i] / wsum)),
+      pop: populations[i],
       swirl: parent.swirl + 0.5 + (ap1 - 0.5) * 0.6
     });
   }
@@ -218,10 +224,14 @@ const wikiCache = new Map();
 function famousPhoto(f, imgEl){
   const url = "https://he.wikipedia.org/api/rest_v1/page/summary/" + encodeURIComponent(f.t) + "?redirect=true";
   if (wikiCache.has(f.t)){ imgEl.src = wikiCache.get(f.t); return; }
+  imgEl.dataset.wikiTitle = f.t;
   fetch(url).then(r => r.ok ? r.json() : Promise.reject())
     .then(j => {
       const src = j.thumbnail && j.thumbnail.source ? j.thumbnail.source : (j.originalimage ? j.originalimage.source : null);
-      if (src){ wikiCache.set(f.t, src); imgEl.src = src; }
+      if (src){
+        wikiCache.set(f.t, src);
+        if (imgEl.dataset.wikiTitle === f.t) imgEl.src = src;
+      }
     }).catch(() => {});
 }
 
@@ -272,24 +282,17 @@ function personFromId(id, mixSeed){
   const prof = modern ? PROF[1][(r() * PROF[1].length) | 0] : PROF[0][(r() * PROF[0].length) | 0];
   const place = PLACES[(r() * PLACES.length) | 0];
   const ev = ERA_EVENTS[(r() * ERA_EVENTS.length) | 0];
-  const fameRoll = r();
-  let fame, badge;
-  if (fameRoll < 0.03){ fame = "known"; badge = "מוכר/ת באזור"; }
-  else { fame = "civil"; badge = female ? "אזרחית רגילה" : "אזרח רגיל"; }
+  const fame = "fictional";
+  const badge = "דמות בדיונית שנוצרה אוטומטית";
   const years = birth < 0
     ? (Math.abs(birth) + " לפנה\"ס – " + (death < 0 ? Math.abs(death) + " לפנה\"ס" : death))
     : birth + " – " + (death > 2026 ? "היום" : death);
-  const kinRoll = hash01(id, (mixSeed || "") + "|kin");
-  let kin = null;
-  if (kinRoll < 0.02){
-    kin = RELATIONS[(hash01(id, "rel") * RELATIONS.length) | 0];
-  }
+  const kin = null; // No generated profile is claimed to be a real relative.
   const story =
     (female ? "נולדה" : "נולד") + " בשנת " + (birth < 0 ? Math.abs(birth) + " לפנה\"ס" : birth) +
     " ב" + place + ", " + (female ? "עבדה כ" : "עבד כ") + prof + ". " + ev + ". " +
     (kin ? "הדם שלך עבר דרך המשפחה הזאת: " + kin + "." :
-      (fame === "known" ? "השם הזה עוד מוזכר בסיפורים של האזור." :
-      "אף מונומנט לא נבנה לכבוד האדם הזה — אבל בלי השרשרת הזאת, אתה לא היית כאן."));
+      "זו דמות בדיונית שנוצרה אוטומטית לצורך המחשה. הפרטים אינם תיעוד של אדם אמיתי."));
   return {
     name: first + " " + last, female, years, place, prof, fame, badge, kin, story,
     seedStr: id + "|" + (mixSeed || "")
@@ -332,25 +335,37 @@ if (!sessionSeed){
 }
 let mySeed = sessionSeed;
 let me = personFromId("me", mySeed);
-const myAng = hash01(mySeed, "ang") * Math.PI * 2;
-const myRad = (0.55 + hash01(mySeed, "rad") * 0.25) * R_WORLD;
-const myPos = { x: Math.cos(myAng) * myRad, y: Math.sin(myAng) * myRad };
+function positionForSeed(seed){
+  const angle = hash01(seed, "ang") * Math.PI * 2;
+  const radius = (0.55 + hash01(seed, "rad") * 0.25) * R_WORLD;
+  return { x: Math.cos(angle) * radius, y: Math.sin(angle) * radius };
+}
+let myPos = positionForSeed(mySeed);
 
 const BLOOD = [];
-const FAMOUS_ANCESTOR_GEN = 12 + ((hash01(mySeed, "fg") * 8) | 0);
+const FAMOUS_ANCESTOR_GEN = -1; // Historical figures are never presented as relatives.
+function setIdentitySeed(seed){
+  mySeed = seed;
+  me = personFromId("me", mySeed);
+  myPos = positionForSeed(mySeed);
+  try { localStorage.setItem("cosmic_seed", mySeed); } catch (error) {}
+  computeBloodline(mySeed);
+  buildBloodline();
+}
 function computeBloodline(seed){
   BLOOD.length = 0;
   for (let g = 1; g <= 24; g++){
-    const anc = personFromId("anc|" + g, seed);
-    const ang = g * 2.39996 + hash01(seed + "_" + g, "bAng") * 0.8;
-    const rad = 90 + Math.pow(g, 1.42) * 130;
-    BLOOD.push({ gen: g, person: anc, x: myPos.x + Math.cos(ang) * rad, y: myPos.y + Math.sin(ang) * rad });
+    const profile = personFromId("story|" + g, seed);
+    const angle = g * 2.39996 + hash01(seed + "_" + g, "storyAngle") * 0.8;
+    const radius = 90 + Math.pow(g, 1.42) * 130;
+    BLOOD.push({ gen: g, person: profile, x: myPos.x + Math.cos(angle) * radius, y: myPos.y + Math.sin(angle) * radius });
   }
 }
 computeBloodline(mySeed);
 
-/* ============================ DNA מתמונה ============================ */
+/* ============================ מזהה מקומי מתמונה (לא DNA) ============================ */
 async function photoSeed(file){
+  // Hash the file bytes only; this is not DNA or face analysis.
   const buf = await file.arrayBuffer();
   try {
     if (window.crypto && crypto.subtle){
@@ -367,17 +382,26 @@ async function photoSeed(file){
 async function handlePhoto(file){
   const state = document.getElementById("matchState");
   const sigEl = document.getElementById("sig");
-  state.textContent = "🧬 מחשב חתימת DNA…";
-  const seed = await photoSeed(file);
-  mySeed = seed;
-  me = personFromId("me", mySeed);
-  sigEl.style.display = "block";
-  sigEl.textContent = "DNA: " + seed.slice(0, 24) + "…";
-  computeBloodline(mySeed);
-  buildBloodline();
-  state.textContent = "✅ נמצאו 24 דורות אבות. אותה תמונה תיתן לך תמיד בדיוק את אותם קרובי משפחה.";
-  document.getElementById("showLineBtn").style.display = "inline-block";
-  toast("השושלת שלך נטענה — לחץ ✦ כדי לראות אותה בגלקסיה");
+  if (!file || !file.type || !file.type.startsWith("image/")){
+    state.textContent = "יש לבחור קובץ תמונה תקין.";
+    return;
+  }
+  if (file.size > 10 * 1024 * 1024){
+    state.textContent = "התמונה גדולה מדי. אפשר לבחור תמונה עד 10MB.";
+    return;
+  }
+  state.textContent = "מחשב מזהה קובץ מקומי…";
+  try {
+    const seed = await photoSeed(file);
+    setIdentitySeed(seed);
+    sigEl.style.display = "block";
+    sigEl.textContent = "מזהה קובץ (SHA-256): " + seed.slice(0, 24) + "…";
+    state.textContent = "נוצרו 24 דמויות סיפור בדיוניות. התמונה לא נשלחה לשרת; לא בוצע זיהוי DNA או איתור קרובי משפחה.";
+    document.getElementById("showLineBtn").style.display = "inline-block";
+    toast("הזהות הקוסמית נוצרה. הדמויות הן להמחשה בלבד.");
+  } catch (error) {
+    state.textContent = "לא הצלחנו לקרוא את התמונה. אפשר לנסות קובץ אחר.";
+  }
 }
 
 function buildBloodline(){
@@ -400,14 +424,14 @@ function buildBloodline(){
     div.appendChild(img);
     const gEl = document.createElement("div");
     gEl.className = "g";
-    gEl.textContent = isFamousAncestor ? "דור " + b.gen + " ★" : "דור " + b.gen;
+    gEl.textContent = "דמות " + b.gen;
     const nEl = document.createElement("div");
     nEl.className = "n";
     nEl.textContent = isFamousAncestor ? b.famous.n : b.person.name;
     div.appendChild(gEl); div.appendChild(nEl);
     div.addEventListener("click", () => {
       if (isFamousAncestor) showFamousCard(b.famous, "דור " + b.gen + " אחורה ★ דמות היסטורית בשושלת שלך");
-      else showPersonCard(b.person, "סבא/סבתא רבתא בדור " + b.gen + " אחורה • כ-" + fmtNum(Math.pow(2, b.gen)) + " אבות בדור זה");
+      else showPersonCard(b.person, "דמות סיפור בדיונית מס' " + b.gen);
     });
     strip.appendChild(div);
   });
@@ -426,7 +450,7 @@ function drawGlow(x, y, size, sprite, alpha){
   ctx.globalAlpha = alpha;
   ctx.drawImage(sprite, x - size / 2, y - size / 2, size, size);
 }
-function leafZone(node, depth){ return node.pop < 12 || depth >= MAX_DEPTH; }
+function leafZone(node, depth){ return node.pop <= 6 || depth >= MAX_DEPTH; }
 function visFraction(sx, sy, sr){
   if (sr < 1) return 1;
   const fx = Math.min(Math.max((Math.min(sx + sr, W) - Math.max(sx - sr, 0)) / (2 * sr), 0), 1);
@@ -444,7 +468,7 @@ function visOffset(path, depth, node){
 function personPositions(path, depth, node, out){
   const vo = visOffset(path, depth, node);
   const sx = toScreenX(node.x + vo[0]), sy = toScreenY(node.y + vo[1]);
-  const cnt = Math.max(1, Math.min(6, Math.round(node.pop)));
+  const cnt = Math.max(1, Math.min(6, Math.ceil(node.pop)));
   for (let k = 0; k < cnt; k++){
     const jp = hashPair(depth + ":" + path + ":" + k, "pj");
     const ang = jp[0] * 6.2832;
@@ -454,6 +478,7 @@ function personPositions(path, depth, node, out){
 }
 
 function traverse(depth, path, node){
+  if (node.pop <= 0) return;
   const sx = toScreenX(node.x), sy = toScreenY(node.y);
   const sr = node.r * cam.zoom;
   const margin = Math.max(40, sr * 0.6);
@@ -499,6 +524,7 @@ function pickPerson(rx, ry){
   while (stack.length){
     const cur = stack.pop();
     const node = cur.node;
+    if (node.pop <= 0) continue;
     const sx = toScreenX(node.x), sy = toScreenY(node.y);
     const sr = node.r * cam.zoom;
     const reach = 30 + sr * 0.25;
@@ -615,19 +641,19 @@ const viewEl = document.getElementById("viewcount");
 function updateHud(){
   const p = Math.max(1, visiblePop);
   let era;
-  if (p < 2.5) era = "אתה";
-  else if (p < 150) era = "המשפחה שלך";
-  else if (p < 10000) era = "השכונה שלך";
-  else if (p < 1000000) era = "העיר שלך";
-  else if (p < 100000000) era = "המדינה שלך";
-  else if (p < 9000000000) era = "העולם כולו";
-  else if (p < 60000000000) era = "דורות של היסטוריה";
-  else era = "כל בני האדם שחיו אי פעם";
+  if (p < 2.5) era = "נקודה בודדת";
+  else if (p < 150) era = "קבוצה קטנה";
+  else if (p < 10000) era = "אזור קטן במפה";
+  else if (p < 1000000) era = "אזור רחב במפה";
+  else if (p < 100000000) era = "מקטע גלקטי";
+  else if (p < 9000000000) era = "חלק גדול מהגלקסיה";
+  else if (p < 60000000000) era = "כמעט כל הגלקסיה";
+  else era = "כל 100 מיליארד הדמויות המדומות";
   eraEl.textContent = era;
   viewEl.textContent = "≈ " + fmtNum(p) + " אנשים בשדה הראייה";
   if (bloodlineVisible){
     const g = Math.max(0, Math.min(37, Math.round(Math.log2(p))));
-    genEl.textContent = g > 0 ? "דור " + g + " אחורה • כ-" + fmtNum(Math.pow(2, g)) + " סבים וסבתות בדור זה" : "";
+    genEl.textContent = g > 0 ? "עומק תצוגה: " + g + " רמות" : "";
   } else {
     genEl.textContent = "";
   }
@@ -637,6 +663,7 @@ function updateHud(){
 let dragging = false, lastX = 0, lastY = 0, moved = 0;
 let pinchD = 0;
 canvas.addEventListener("pointerdown", e => {
+  if (e.pointerType === "touch") return;
   dragging = true; moved = 0;
   lastX = e.clientX; lastY = e.clientY;
   try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
@@ -644,25 +671,35 @@ canvas.addEventListener("pointerdown", e => {
   stopAnim();
 });
 canvas.addEventListener("pointermove", e => {
-  if (!dragging) return;
+  if (e.pointerType === "touch" || !dragging) return;
   const dx = e.clientX - lastX, dy = e.clientY - lastY;
   moved += Math.abs(dx) + Math.abs(dy);
   cam.x -= dx / cam.zoom; cam.y -= dy / cam.zoom;
   lastX = e.clientX; lastY = e.clientY;
 });
 canvas.addEventListener("pointerup", e => {
+  if (e.pointerType === "touch") return;
   dragging = false;
   canvas.classList.remove("dragging");
   if (moved < 8) handleClick(e.clientX, e.clientY);
 });
-canvas.addEventListener("pointercancel", () => { dragging = false; canvas.classList.remove("dragging"); });
+canvas.addEventListener("pointercancel", e => {
+  if (e.pointerType === "touch") return;
+  dragging = false;
+  canvas.classList.remove("dragging");
+});
 canvas.addEventListener("wheel", e => {
   e.preventDefault();
   stopAnim();
   zoomAt(e.clientX, e.clientY, Math.exp(-e.deltaY * 0.0016));
 }, { passive: false });
+let touchDrag = null;
 canvas.addEventListener("touchstart", e => {
-  if (e.touches.length === 2){
+  if (e.touches.length === 1){
+    const touch = e.touches[0];
+    touchDrag = { x: touch.clientX, y: touch.clientY, lastX: touch.clientX, lastY: touch.clientY, moved: 0 };
+  } else if (e.touches.length === 2){
+    touchDrag = null;
     pinchD = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
   }
 }, { passive: true });
@@ -675,9 +712,26 @@ canvas.addEventListener("touchmove", e => {
     const my = (e.touches[0].clientY + e.touches[1].clientY) / 2;
     zoomAt(mx, my, d / pinchD);
     pinchD = d;
+  } else if (e.touches.length === 1 && touchDrag){
+    e.preventDefault();
+    stopAnim();
+    const touch = e.touches[0];
+    const dx = touch.clientX - touchDrag.lastX;
+    const dy = touch.clientY - touchDrag.lastY;
+    touchDrag.moved += Math.abs(dx) + Math.abs(dy);
+    cam.x -= dx / cam.zoom;
+    cam.y -= dy / cam.zoom;
+    touchDrag.lastX = touch.clientX;
+    touchDrag.lastY = touch.clientY;
   }
 }, { passive: false });
-canvas.addEventListener("touchend", () => { pinchD = 0; });
+canvas.addEventListener("touchend", e => {
+  if (touchDrag && e.changedTouches.length === 1 && touchDrag.moved < 8){
+    handleClick(touchDrag.x, touchDrag.y);
+  }
+  touchDrag = null;
+  pinchD = 0;
+});
 
 function zoomAt(px, py, factor){
   const nz = clampZoom(cam.zoom * factor);
@@ -692,7 +746,7 @@ document.getElementById("zout").addEventListener("click", () => { stopAnim(); zo
 document.getElementById("flyMe").addEventListener("click", () => {
   bloodlineVisible = true;
   flyTo(myPos.x, myPos.y, 55, 1400);
-  toast("זה אתה ✦ — הקו הזהוב הוא כל האנשים שהובילו אליך");
+  toast("זה אתה ✦ — הקו מציג דמויות סיפור בדיוניות, לא קרובי משפחה אמיתיים.");
 });
 
 function handleClick(x, y){
@@ -708,7 +762,7 @@ function handleClick(x, y){
   if (bloodlineVisible){
     const mx = toScreenX(myPos.x), my = toScreenY(myPos.y);
     if (Math.hypot(mx - x, my - y) < 20){
-      showPersonCard(me, "זה אתה • חתימת DNA: " + mySeed.slice(0, 12) + "…");
+      showPersonCard(me, "הזהות הקוסמית שלך • מזהה מקומי: " + mySeed.slice(0, 12) + "…");
       return;
     }
     for (let i = 0; i < BLOOD.length; i++){
@@ -716,7 +770,7 @@ function handleClick(x, y){
       const bx = toScreenX(b.x), by = toScreenY(b.y);
       if (Math.hypot(bx - x, by - y) < 18){
         if (b.famous) showFamousCard(b.famous, "דור " + b.gen + " אחורה ★ דמות היסטורית בשושלת שלך");
-        else showPersonCard(b.person, "סבא/סבתא רבתא בדור " + b.gen + " אחורה • כ-" + fmtNum(Math.pow(2, b.gen)) + " אבות בדור זה");
+        else showPersonCard(b.person, "דמות סיפור בדיונית מס' " + b.gen);
         return;
       }
     }
@@ -768,7 +822,7 @@ function showFamousCard(f, subtitle){
   cardBadges.innerHTML = "";
   cardBadges.appendChild(badgeEl(f.tier === 1 ? "🌍 דמות היסטורית עולמית" : "⭐ דמות היסטורית", "world"));
   if (subtitle) cardBadges.appendChild(badgeEl(subtitle, "kin"));
-  cardStory.textContent = f.d + ". " + f.n + " חי/חיה בנקודה מסוימת בגלקסיה הזאת — אבל בלי שרשרת של דורות רגילים שהובילה עד אליו, ההיסטוריה כולה הייתה נראית אחרת.";
+  cardStory.textContent = f.d + ". הדמות מסומנת במפה לצורכי היכרות בלבד. המיקום בגלקסיה הוא קישוטי ואינו מציין מקום מגורים או קשר משפחתי.";
   cardWikiSec.style.display = "block";
   cardWiki.href = "https://he.wikipedia.org/wiki/" + encodeURIComponent(f.t);
   modal.classList.add("open");
@@ -780,19 +834,18 @@ modal.addEventListener("click", e => { if (e.target === modal) modal.classList.r
 document.getElementById("uploadBtn").addEventListener("click", () => document.getElementById("fileInput").click());
 document.getElementById("fileInput").addEventListener("change", e => {
   if (e.target.files && e.target.files[0]) handlePhoto(e.target.files[0]);
+  e.target.value = "";
 });
 document.getElementById("luckyBtn").addEventListener("click", () => {
   const bytes = new Uint8Array(12);
   if (window.crypto && crypto.getRandomValues) crypto.getRandomValues(bytes);
   else for (let i = 0; i < 12; i++) bytes[i] = (Math.random() * 256) | 0;
-  mySeed = Array.from(bytes).map(b => b.toString(16).padStart(2, "0")).join("");
-  me = personFromId("me", mySeed);
+  const seed = Array.from(bytes).map(b => b.toString(16).padStart(2, "0")).join("");
+  setIdentitySeed(seed);
   const sigEl = document.getElementById("sig");
   sigEl.style.display = "block";
-  sigEl.textContent = "DNA (רנדומלי): " + mySeed.slice(0, 24) + "…";
-  computeBloodline(mySeed);
-  buildBloodline();
-  document.getElementById("matchState").textContent = "✅ נטענו 24 דורות לזהות הזאת.";
+  sigEl.textContent = "מזהה אקראי: " + mySeed.slice(0, 24) + "…";
+  document.getElementById("matchState").textContent = "נוצרו 24 דמויות סיפור בדיוניות. אין כאן מידע גנטי או קשרי משפחה אמיתיים.";
   document.getElementById("showLineBtn").style.display = "inline-block";
   toast("נוצרה זהות חדשה — כל האנשים סביבך התחלפו");
 });
